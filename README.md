@@ -27,6 +27,85 @@ O [sped-nfe](https://github.com/nfephp-org/sped-nfe) (nfephp-org, 1.658 estrelas
 - **Split payment** como módulo separado e testado.
 - **100% funcional, com testes**: suíte com casos reais de 2026, CI no GitHub, docs em pt-BR, sem provedor pago e sem pedir chave para consultar.
 
+## Serviço Python (passo 3)
+
+Serviço FastAPI em `app/`, cálculo local com as alíquotas de referência de 2026.
+
+### Como rodar
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+./run.sh        # sobe em http://127.0.0.1:8000
+```
+
+Ou, com o ambiente já criado: `.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000`.
+
+### Testes
+
+```bash
+.venv/bin/python -m pytest -q
+```
+
+23 testes, todos passando: cálculo (incluindo R$ 100,00 → CBS 0,90 / IBS 0,10), bordas (valor zero, CST inválido, competência inválida), API e importação de planilha CSV/XLSX.
+
+### Endpoints
+
+| Método | Rota | O que faz |
+|---|---|---|
+| GET | `/v1/health` | Saúde do serviço |
+| POST | `/v1/calcular` | IBS/CBS 2026 de um item |
+| POST | `/v1/calcular/lote` | IBS/CBS de uma lista de itens (até 1000) |
+| POST | `/v1/importar-planilha` | CSV/XLSX, uma linha por item |
+
+### Exemplo
+
+```bash
+curl -X POST http://127.0.0.1:8000/v1/calcular \
+  -H 'Content-Type: application/json' \
+  -d '{"valor": 100.00, "cst": "000", "cclass_trib": "000001", "descricao": "Serviço de teste"}'
+```
+
+Resposta (resumida):
+
+```json
+{
+  "valor": 100.0,
+  "base_calculo": 100.0,
+  "cst": "000",
+  "cclass_trib": "000001",
+  "competencia": "2026-12",
+  "regime": "regular",
+  "simulado": false,
+  "v_cbs": 0.9,
+  "v_ibs_uf": 0.07,
+  "v_ibs_municipio": 0.03,
+  "v_ibs": 0.1,
+  "v_total_tributos": 1.0,
+  "fundamento_legal": "LC 214/2025, arts. 3º e 4º (IBS e CBS); alíquotas de referência de 2026 (CBS 0,9% e IBS 0,1%, sendo 0,07% UF e 0,03% município) conforme NT 2025.002 e calculadora RTC 1.7.2.",
+  "grupo_ibscbs_xml": "<IBSCBS><CST>000</CST><cClassTrib>000001</cClassTrib><gIBSCBS><vBC>100.00</vBC><gIBSUF><pIBSUF>0.0700</pIBSUF><vIBSUF>0.07</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.0300</pIBSMun><vIBSMun>0.03</vIBSMun></gIBSMun><gCBS><pCBS>0.9000</pCBS><vCBS>0.90</vCBS></gCBS><vIBS>0.10</vIBS></gIBSCBS></IBSCBS>"
+}
+```
+
+O XML do grupo IBSCBS segue a mesma ordem de tags do `TraitTagDetIBSCBS` do sped-nfe.
+
+### Planilha
+
+CSV ou XLSX com cabeçalho na primeira linha. Colunas: `valor` (obrigatória), `cst`, `cclass_trib`, `competencia`, `descricao`. Linhas com erro não derrubam o arquivo: entram em `erros` com o número da linha e o motivo.
+
+```bash
+curl -X POST http://127.0.0.1:8000/v1/importar-planilha \
+  -F 'arquivo=@itens.csv'
+```
+
+### Limites honestos (passo 3)
+
+- **Só competência 2026.** Competência 2027 só é aceita como simulação, com alíquotas nominais informadas (`simulado=true`, `aliquota_cbs`, `aliquota_ibs_uf`, `aliquota_ibs_mun`), e vem marcada como `simulado: true` — as taxas de 2027 ainda não foram publicadas pela Receita.
+- **Só CST 000** (tributado integralmente). Outros CSTs, diferimento, redução e devolução ficam para os próximos passos.
+- **Sem Imposto Seletivo (IS)** neste passo.
+- **Sem transmissão à SEFAZ, sem certificado, sem emissão.** Este passo só calcula.
+- **Sem dependência de rede com a calculadora RTC oficial.** O cálculo é local, com as alíquotas de referência de 2026. O teste diferencial contra o motor oficial é o próximo passo, não este.
+
 ## Status
 
 **Passo 1b — original provado offline (06/12/2026):**
@@ -37,10 +116,15 @@ O [sped-nfe](https://github.com/nfephp-org/sped-nfe) (nfephp-org, 1.658 estrelas
 - CBS **0,90** / IBS **0,10** em R$ 100,00 (alíquotas 2026: CBS 0,9%, IBS 0,1%)
 - Sem transmissão à SEFAZ — os 138 testes de envio e consulta só rodam em homologação, com certificado real
 
+**Passo 3 — serviço Python (06/12/2026):**
+
+- FastAPI, 23 testes passando, serviço provado ao vivo em `127.0.0.1:8000`
+- Cálculo 2026, lote e planilha (CSV/XLSX) funcionando
+
 ## Roadmap
 
 1. **Passo 2 — escopo e repositório:** este repositório, abordagem híbrida confirmada.
-2. **Passo 3 — serviço Python:** API + painel + lote/planilha + cálculo IBS/CBS 2026 com teste diferencial contra a RTC oficial.
+2. **Passo 3 — serviço Python:** API + painel + lote/planilha + cálculo IBS/CBS 2026 com teste diferencial contra a RTC oficial. ✅ API, lote e planilha prontos; teste diferencial e painel são os próximos subpassos.
 3. **Passo 4 — emissão de teste:** NF-e/NFC-e em homologação com certificado de teste, depois NFS-e Nacional (NT 009) e split payment separado.
 4. **Passo 5 — publicar e divulgar:** README em pt-BR, CI verde, release v0.1.0.
 
