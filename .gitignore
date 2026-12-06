@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# FastAPI / Node (painel futuro)
+node_modules/
+.next/
+dist/
+
+# Certificados e segredos — nunca versionar
+*.pfx
+*.p12
+*.pem
+*.key
+.env
+*.env.local
+
+# Sistema
+.DS_Store
+Thumbs.db
