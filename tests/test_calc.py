@@ -1,6 +1,7 @@
 """Testes do cálculo IBS/CBS 2026 — casos reais de 2026.
 
-Alíquotas de referência 2026: CBS 0,9%, IBS 0,1% (UF 0,07% + município 0,03%).
+Alíquotas de referência 2026: CBS 0,9%, IBS 0,1% (UF 0,10% + município 0,00%),
+conforme a calculadora RTC oficial (teste diferencial, 2026-12-06).
 """
 
 from decimal import Decimal
@@ -14,8 +15,8 @@ def test_caso_base_100_reais():
     r = calcular(ItemCalculo(valor=Decimal("100.00")))
     assert r["v_cbs"] == 0.90
     assert r["v_ibs"] == 0.10
-    assert r["v_ibs_uf"] == 0.07
-    assert r["v_ibs_municipio"] == 0.03
+    assert r["v_ibs_uf"] == 0.10
+    assert r["v_ibs_municipio"] == 0.00
     assert r["v_total_tributos"] == 1.00
     assert r["base_calculo"] == 100.00
     assert r["simulado"] is False
@@ -27,8 +28,8 @@ def test_caso_1000_reais():
     r = calcular(ItemCalculo(valor=Decimal("1000.00")))
     assert r["v_cbs"] == 9.00
     assert r["v_ibs"] == 1.00
-    assert r["v_ibs_uf"] == 0.70
-    assert r["v_ibs_municipio"] == 0.30
+    assert r["v_ibs_uf"] == 1.00
+    assert r["v_ibs_municipio"] == 0.00
 
 
 def test_valor_zero_zera_tributos():
@@ -100,10 +101,10 @@ def test_xml_grupo_ibscbs_contem_tags_do_sped_nfe():
     assert "<CST>000</CST>" in xml
     assert "<cClassTrib>000001</cClassTrib>" in xml
     assert "<vBC>100.00</vBC>" in xml
-    assert "<pIBSUF>0.0700</pIBSUF>" in xml
-    assert "<vIBSUF>0.07</vIBSUF>" in xml
-    assert "<pIBSMun>0.0300</pIBSMun>" in xml
-    assert "<vIBSMun>0.03</vIBSMun>" in xml
+    assert "<pIBSUF>0.1000</pIBSUF>" in xml
+    assert "<vIBSUF>0.10</vIBSUF>" in xml
+    assert "<pIBSMun>0.0000</pIBSMun>" in xml
+    assert "<vIBSMun>0.00</vIBSMun>" in xml
     assert "<pCBS>0.9000</pCBS>" in xml
     assert "<vCBS>0.90</vCBS>" in xml
     assert "<vIBS>0.10</vIBS>" in xml

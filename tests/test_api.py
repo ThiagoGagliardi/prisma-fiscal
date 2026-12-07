@@ -28,8 +28,8 @@ def test_calcular_100_reais():
     corpo = r.json()
     assert corpo["v_cbs"] == 0.90
     assert corpo["v_ibs"] == 0.10
-    assert corpo["v_ibs_uf"] == 0.07
-    assert corpo["v_ibs_municipio"] == 0.03
+    assert corpo["v_ibs_uf"] == 0.10
+    assert corpo["v_ibs_municipio"] == 0.00
     assert corpo["v_total_tributos"] == 1.00
     assert "<vCBS>0.90</vCBS>" in corpo["grupo_ibscbs_xml"]
 

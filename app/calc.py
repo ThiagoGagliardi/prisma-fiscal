@@ -4,9 +4,15 @@ Passo 3 do Prisma Fiscal. Cálculo LOCAL, com as alíquotas de referência
 de 2026. Nenhuma chamada de rede à calculadora RTC oficial neste passo:
 o teste diferencial contra o motor oficial é o próximo passo.
 
-Alíquotas de referência 2026 (NT 2025.002 / RTC 1.7.2):
+Alíquotas de referência 2026 (NT 2025.002 / RTC 1.7.3, confirmadas pelo
+teste diferencial contra a calculadora oficial em 2026-12-06):
 - CBS: 0,9%
-- IBS: 0,1% — sendo 0,07% de competência das UF e 0,03% dos municípios.
+- IBS: 0,1% — sendo 0,10% de competência das UF e 0,00% dos municípios
+  (tabela ALIQUOTA_REFERENCIA da calculadora oficial; endpoints
+  /dados-abertos/aliquota-uf e /aliquota-municipio retornam 0,1 e 0,0
+  para 2026 em RS/SP/BA e Porto Alegre/São Paulo/Salvador).
+  A repartição 0,07%/0,03% usada antes estava errada: o total 0,1%
+  batia, mas a divisão UF/município divergia do motor oficial.
 
 Limites honestos:
 - Só competência 2026. Competência 2027 só é aceita como SIMULADA, com
@@ -22,17 +28,21 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
 # Alíquotas de referência 2026 (fração, ex.: 0.009 = 0,9%).
+# Corrigidas em 2026-12-06 pelo teste diferencial contra a calculadora
+# RTC oficial (ReceitaFederal/calculadora-rtc-regime-regular 1.7.3):
+# a divisão anterior (UF 0,07% / município 0,03%) divergia do oficial,
+# que usa UF 0,10% / município 0,00% em 2026.
 ALIQUOTA_CBS_2026 = Decimal("0.009")
 ALIQUOTA_IBS_2026 = Decimal("0.001")
-ALIQUOTA_IBS_UF_2026 = Decimal("0.0007")
-ALIQUOTA_IBS_MUN_2026 = Decimal("0.0003")
+ALIQUOTA_IBS_UF_2026 = Decimal("0.001")
+ALIQUOTA_IBS_MUN_2026 = Decimal("0.0000")
 
 ANO_SUPORTADO = 2026
 
 FUNDAMENTO_LEGAL = (
     "LC 214/2025, arts. 3º e 4º (IBS e CBS); alíquotas de referência de 2026 "
-    "(CBS 0,9% e IBS 0,1%, sendo 0,07% UF e 0,03% município) conforme "
-    "NT 2025.002 e calculadora RTC 1.7.2."
+    "(CBS 0,9% e IBS 0,1%, sendo 0,10% UF e 0,00% município) conforme "
+    "NT 2025.002 e calculadora RTC 1.7.3 (teste diferencial, 2026-12-06)."
 )
 FUNDAMENTO_SIMULADO = (
     "Simulação com alíquotas nominais informadas pelo usuário. "

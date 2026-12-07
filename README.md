@@ -78,12 +78,12 @@ Resposta (resumida):
   "regime": "regular",
   "simulado": false,
   "v_cbs": 0.9,
-  "v_ibs_uf": 0.07,
-  "v_ibs_municipio": 0.03,
+  "v_ibs_uf": 0.1,
+  "v_ibs_municipio": 0.0,
   "v_ibs": 0.1,
   "v_total_tributos": 1.0,
-  "fundamento_legal": "LC 214/2025, arts. 3º e 4º (IBS e CBS); alíquotas de referência de 2026 (CBS 0,9% e IBS 0,1%, sendo 0,07% UF e 0,03% município) conforme NT 2025.002 e calculadora RTC 1.7.2.",
-  "grupo_ibscbs_xml": "<IBSCBS><CST>000</CST><cClassTrib>000001</cClassTrib><gIBSCBS><vBC>100.00</vBC><gIBSUF><pIBSUF>0.0700</pIBSUF><vIBSUF>0.07</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.0300</pIBSMun><vIBSMun>0.03</vIBSMun></gIBSMun><gCBS><pCBS>0.9000</pCBS><vCBS>0.90</vCBS></gCBS><vIBS>0.10</vIBS></gIBSCBS></IBSCBS>"
+  "fundamento_legal": "LC 214/2025, arts. 3º e 4º (IBS e CBS); alíquotas de referência de 2026 (CBS 0,9% e IBS 0,1%, sendo 0,10% UF e 0,00% município) conforme NT 2025.002 e calculadora RTC 1.7.3 (teste diferencial, 2026-12-06).",
+  "grupo_ibscbs_xml": "<IBSCBS><CST>000</CST><cClassTrib>000001</cClassTrib><gIBSCBS><vBC>100.00</vBC><gIBSUF><pIBSUF>0.1000</pIBSUF><vIBSUF>0.10</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.0000</pIBSMun><vIBSMun>0.00</vIBSMun></gIBSMun><gCBS><pCBS>0.9000</pCBS><vCBS>0.90</vCBS></gCBS><vIBS>0.10</vIBS></gIBSCBS></IBSCBS>"
 }
 ```
 
