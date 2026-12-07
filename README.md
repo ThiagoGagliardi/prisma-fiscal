@@ -133,11 +133,20 @@ curl -X POST http://127.0.0.1:8000/v1/importar-planilha \
 - Cálculo 2026, lote e planilha (CSV/XLSX) funcionando
 - Cobertura ampliada (06/12/2026): CST 200 com tabela oficial de reduções, Imposto Seletivo (2027 simulado), Simples Nacional (2027 simulado) e base unificada; arredondamento HALF_EVEN conforme ADR003 da RTC
 
+**Passo 4 — emissão de teste, parte offline (07/12/2026):**
+
+- Integração Prisma → sped-nfe provada: item de R$ 100,00 calculado pelo serviço ao vivo (`POST /v1/calcular` → CBS 0,90 / IBS UF 0,10 / Mun 0,00) e montado com o `Make` do sped-nfe
+- NF-e modelo 55, chave `35261258716523000119550010000000301456231172`, XML assinado de 6.467 bytes, válido no XSD PL_010_V1.30, assinatura conferida
+- NFC-e modelo 65, chave `35261258716523000119650010000000311683257571`, XML assinado + QRCode de 6.793 bytes, válido no XSD, assinatura conferida
+- Ambas com o grupo `<gIBSCBS>` (CST 000, cClassTrib 000001) e `vTotTrib` 1,00
+- Prova reproduzível em `scripts/prova-emissao-passo4.php`; XMLs em `docs/passo4/`
+- **Não provado aqui:** envio de lote, consulta de recibo/chave e status na SEFAZ (os 138 testes de `ToolsTest`/`CommunicationCoverageTest`) — só rodam em homologação, com certificado A1 real. Nada foi transmitido à SEFAZ.
+
 ## Roadmap
 
 1. **Passo 2 — escopo e repositório:** este repositório, abordagem híbrida confirmada.
 2. **Passo 3 — serviço Python:** API + painel + lote/planilha + cálculo IBS/CBS 2026 com teste diferencial contra a RTC oficial. ✅ API, lote e planilha prontos; teste diferencial e painel são os próximos subpassos.
-3. **Passo 4 — emissão de teste:** NF-e/NFC-e em homologação com certificado de teste, depois NFS-e Nacional (NT 009) e split payment separado.
+3. **Passo 4 — emissão de teste:** parte offline provada em 07/12/2026 (NF-e 55 e NFC-e 65 montadas com o cálculo do Prisma, validadas no XSD e assinadas com certificado de teste). Falta a homologação: envio e consulta na SEFAZ com certificado A1 real. Depois: NFS-e Nacional (NT 009) e split payment separado.
 4. **Passo 5 — publicar e divulgar:** README em pt-BR, CI verde, release v0.1.0.
 
 ## Atribuição
