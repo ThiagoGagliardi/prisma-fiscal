@@ -47,16 +47,26 @@ Ou, com o ambiente já criado: `.venv/bin/uvicorn app.main:app --host 127.0.0.1 
 .venv/bin/python -m pytest -q
 ```
 
-23 testes, todos passando: cálculo (incluindo R$ 100,00 → CBS 0,90 / IBS 0,10), bordas (valor zero, CST inválido, competência inválida), API e importação de planilha CSV/XLSX.
+51 testes, todos passando: cálculo 2026 (incluindo R$ 100,00 → CBS 0,90 / IBS 0,10), CST 200 com redução de alíquota, Imposto Seletivo, Simples Nacional e base unificada, bordas (valor zero, CST inválido, competência inválida, arredondamento HALF_EVEN), API e importação de planilha CSV/XLSX.
 
 ### Endpoints
 
 | Método | Rota | O que faz |
 |---|---|---|
 | GET | `/v1/health` | Saúde do serviço |
-| POST | `/v1/calcular` | IBS/CBS 2026 de um item |
+| POST | `/v1/calcular` | IBS/CBS de um item (CST 000 e 200, com IS opcional) |
 | POST | `/v1/calcular/lote` | IBS/CBS de uma lista de itens (até 1000) |
 | POST | `/v1/importar-planilha` | CSV/XLSX, uma linha por item |
+| POST | `/v1/calcular/simples` | IBS/CBS no Simples Nacional (2027 simulado) |
+| POST | `/v1/base-calculo-unificada` | baseRG / baseIS / baseSN (fórmula oficial) |
+
+### Cobertura (ampliação)
+
+- **CST 200 (alíquota reduzida):** a redução é da alíquota, não da base — alíquota efetiva = nominal × (1 − pRedAliq/100), base integral. O percentual vem da tabela oficial `PERCENTUAL_REDUCAO` da RTC 1.7.3 (53 códigos, ex.: 200028 educação 60%, 200003 cesta básica 100%, 200047 bares e restaurantes 40%) ou informado explicitamente em `percentual_reducao`.
+- **Imposto Seletivo:** só 2027 simulado (vigência do IS: 2027-01-01), alíquota ad valorem nominal informada. vIS = base × alíquota; a base do IBS/CBS é a base do IS somada ao vIS, conforme o exemplo oficial da RTC.
+- **Simples Nacional:** só 2027 simulado. Regimes: 1 SN pleno (IBS+CBS pelo SN), 2 sublimite (CBS pelo SN + IBS regular) e 3 somente receita (regime regular). Alíquotas pIBSSN/pCBSSN informadas pelo usuário. MEI não apura IBS/CBS pelo SN (baseSN inaplicável no modelo oficial); opção pendente sai como pendente/suspenso; NFS-e exige alíquotas com 2 casas e não admite IS.
+- **Base unificada:** baseSN = vProd + vFrete + vSeg + vOutro − vDesc + vIS (vIS só a partir de 2027); baseIS = soma − vICMS − vFCP (− vPIS − vCOFINS só em 2026); baseRG = baseIS + vIS (vIS só a partir de 2027).
+- **Política numérica (ADR003 da RTC):** arredondamento HALF_EVEN; alíquota efetiva publicada a 4 casas e é ela que multiplica a base; somas usam os valores publicados (vIBS = vIBSUF + vIBSMun).
 
 ### Exemplo
 
@@ -91,20 +101,21 @@ O XML do grupo IBSCBS segue a mesma ordem de tags do `TraitTagDetIBSCBS` do sped
 
 ### Planilha
 
-CSV ou XLSX com cabeçalho na primeira linha. Colunas: `valor` (obrigatória), `cst`, `cclass_trib`, `competencia`, `descricao`. Linhas com erro não derrubam o arquivo: entram em `erros` com o número da linha e o motivo.
+CSV ou XLSX com cabeçalho na primeira linha. Colunas: `valor` (obrigatória), `cst`, `cclass_trib`, `competencia`, `descricao`, `percentual_reducao` (CST 200), `is_cst`, `is_cclass_trib`, `is_base_calculo`, `is_aliquota_ad_valorem` (IS, fração). Linhas com erro não derrubam o arquivo: entram em `erros` com o número da linha e o motivo.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/v1/importar-planilha \
   -F 'arquivo=@itens.csv'
 ```
 
-### Limites honestos (passo 3)
+### Limites honestos (cobertura ampliada)
 
-- **Só competência 2026.** Competência 2027 só é aceita como simulação, com alíquotas nominais informadas (`simulado=true`, `aliquota_cbs`, `aliquota_ibs_uf`, `aliquota_ibs_mun`), e vem marcada como `simulado: true` — as taxas de 2027 ainda não foram publicadas pela Receita.
-- **Só CST 000** (tributado integralmente). Outros CSTs, diferimento, redução e devolução ficam para os próximos passos.
-- **Sem Imposto Seletivo (IS)** neste passo.
+- **Só competência 2026 no regime regular.** Competência 2027 só é aceita como simulação, com alíquotas nominais informadas (`simulado=true`, `aliquota_cbs`, `aliquota_ibs_uf`, `aliquota_ibs_mun`), e vem marcada como `simulado: true` — as taxas de 2027 ainda não foram publicadas pela Receita.
+- **CST 000 e 200.** Demais tratamentos (diferimento, monofasia, isenção, alíquota zero, CST 010/011/220/400/510 etc.) não são calculados aqui.
+- **Imposto Seletivo só em 2027 simulado**, com alíquota ad valorem informada — não há tabela de alíquotas de IS por NCM/NBS (a oficial também exige alíquotas nominais em 2027).
+- **Simples Nacional só em 2027 simulado**, com pIBSSN/pCBSSN informadas. O cálculo do Simples vive na API própria da Receita (api-simples-nacional); aqui o modelo segue as tabelas e fórmulas da RTC 1.7.3 (V0071), e a base unificada é conferida contra o endpoint oficial.
 - **Sem transmissão à SEFAZ, sem certificado, sem emissão.** Este passo só calcula.
-- **Sem dependência de rede com a calculadora RTC oficial.** O cálculo é local, com as alíquotas de referência de 2026. O teste diferencial contra o motor oficial é o próximo passo, não este.
+- **Sem dependência de rede com a calculadora RTC oficial.** O cálculo é local. A validação é o teste diferencial contra o motor oficial (docs/teste-diferencial-rtc.md).
 
 ## Status
 
@@ -118,8 +129,9 @@ curl -X POST http://127.0.0.1:8000/v1/importar-planilha \
 
 **Passo 3 — serviço Python (06/12/2026):**
 
-- FastAPI, 23 testes passando, serviço provado ao vivo em `127.0.0.1:8000`
+- FastAPI, 51 testes passando, serviço provado ao vivo em `127.0.0.1:8000`
 - Cálculo 2026, lote e planilha (CSV/XLSX) funcionando
+- Cobertura ampliada (06/12/2026): CST 200 com tabela oficial de reduções, Imposto Seletivo (2027 simulado), Simples Nacional (2027 simulado) e base unificada; arredondamento HALF_EVEN conforme ADR003 da RTC
 
 ## Roadmap
 
